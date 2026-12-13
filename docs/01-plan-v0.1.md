@@ -6,29 +6,50 @@ The first release will support DRM-free, reflowable EPUBs. In these books, line 
 
 ## Technology stack
 
-Book Reader will share one desktop codebase across macOS, Windows, and Linux. We'll start testing on macOS and verify pagination on each platform before release.
+Book Reader will share one desktop codebase across macOS, Windows, and Linux. The first prototype runs on macOS. Verify pagination on each platform before release.
 
 | Area | Technology | Role |
 | --- | --- | --- |
 | Desktop | Tauri 2 and Rust | Manage the application window, native file picker, and access to local books. |
 | Interface | React and TypeScript | Build the reader, navigation controls, and settings. |
 | Development | Vite | Run the frontend during development and bundle it for release. |
-| EPUB | epub.js and foliate-js | Compare both engines in Phase 1 and select one for the app. |
+| EPUB | epub.js and foliate-js | Use foliate-js by default and keep epub.js for comparison in the prototype. |
 | Styling | CSS Modules and Lucide React | Style the reading column, themes, and controls with consistent icons. |
 | State | React state, with Zustand if needed | Keep state local until multiple views need to share it. |
 | Storage | SQLite | Store preferences and per-book reading positions locally in Phase 4. |
-| Testing | Vitest and Cargo tests | Test frontend logic and native Rust code respectively. |
+| Testing | Vitest, Playwright, and Cargo tests | Check navigation logic, browser rendering, and native Rust code. |
 
 Keep EPUB operations behind a small TypeScript interface for opening books, turning pages, and saving or restoring a reading position. This lets us compare engines with the same controls and test books.
 
 ## Phase 1 · Test pagination on desktop
 
-- [ ] Set up a Tauri 2 window with React, TypeScript, and Vite on macOS.
-- [ ] Prepare two EPUBs we have permission to use, one with text only and one with images and multiple chapters.
-- [ ] Run the same offline reading test with epub.js and foliate-js. Compare page breaks, image sizing, and position tracking after resizing.
-- [ ] Record the results, the selected engine, its limitations, and how to run the prototype.
+- [x] Set up a Tauri 2 window with React, TypeScript, and Vite on macOS.
+- [x] Prepare two EPUBs we have permission to use, one with text only and one with images and multiple chapters.
+- [x] Run the same offline reading test with epub.js and foliate-js. Compare page breaks, image sizing, and position tracking after resizing.
+- [x] Record the results, the selected engine, its limitations, and how to run the prototype.
 
 **Acceptance test** · Read halfway through a chapter, resize the window, and verify that the same passage stays visible. Turn the page and check that no text is skipped.
+
+### Phase 1 results
+
+**Decision** · Use foliate-js 1.0.1 for Phase 2. Both engines passed the resize test. Foliate provided the same reading continuity without the XML dependency override needed by epub.js 0.3.93. Its renderer briefly ignores new input during page turns, so the adapter queues navigation until each turn finishes.
+
+The prototype includes two original EPUBs created for this repository. *The Quiet Coast* contains three chapters and a landscape illustration. *A Room for Maps* contains a single text-only chapter. The [README](../README.md#run-the-desktop-prototype) covers setup and controls.
+
+We tested the bundled books offline in the Tauri window on macOS. The table shows the number of pages in the first chapter and the size of the illustration in CSS pixels. The window changed from 1080 × 840 to 640 × 700, leaving 1080 × 808 and 640 × 668 for the web view.
+
+| Engine | Sample | Wide pages | Narrow pages | Wide image |
+| --- | --- | ---: | ---: | --- |
+| foliate-js | The Quiet Coast | 3 | 5 | 625 × 167 |
+| epub.js | The Quiet Coast | 3 | 5 | 682 × 182 |
+| foliate-js | A Room for Maps | 4 | 5 | None |
+| epub.js | A Room for Maps | 4 | 5 | None |
+
+In all four runs, the first word of page two remained visible after resizing. The next page began with the word immediately after the last visible word. Both engines preserved the illustration's proportions. They used different column widths, so individual page breaks varied.
+
+Run `npm run test:reader` to repeat the continuity and chapter checks in Chrome. Page counts can differ between Chrome and the operating system's web view. The tests use word positions instead of fixed page counts.
+
+**Limits** · The selector and chapter labels use bundled sample metadata. Switching engines resets the position. Personal files, persistent progress, and testing on Windows and Linux are still pending.
 
 ## Phase 2 · Open and navigate a book
 

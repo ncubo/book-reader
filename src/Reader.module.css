@@ -1,0 +1,85 @@
+.reader {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: 68px minmax(0, 1fr) 58px;
+  color: #43463c;
+  font: 14px system-ui, sans-serif;
+  background: #faf8f1;
+  --line: 1px solid #e6e2d7;
+}
+.bar, .bar label, .progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bar {
+  justify-content: space-between;
+  padding: 0 clamp(18px, 4vw, 52px);
+}
+header.bar { border-bottom: var(--line); }
+footer.bar { border-top: var(--line); color: #68695f; font-size: 13px; }
+.book { font: 21px Georgia, serif; color: #283c33; }
+.engine {
+  font-size: 13px;
+  padding: 7px 12px;
+  border: 1px solid #dbdbce;
+  border-radius: 20px;
+}
+.bar label { position: relative; }
+.bar label:hover { color: #935130; }
+.bar select {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 6px 24px 6px 0;
+  margin-right: -24px;
+}
+.engine select { padding-block: 0; }
+.bar svg { pointer-events: none; }
+.spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr min(744px, 85vw) 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  padding: clamp(15px, 4vh, 48px) 0 clamp(6px, 2vh, 22px);
+}
+.host, .host > div, .host foliate-view {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.spread > button {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: clamp(32px, 6vw, 46px);
+  aspect-ratio: 1;
+  background: transparent;
+  border: 1px solid #deddd0;
+  color: #456054;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.spread > button:disabled { opacity: .34; cursor: default; }
+.spread > button:enabled:hover { background: #e9ede4; border-color: #9aaea0; }
+.spread [role=alert] { position: absolute; place-self: center; }
+.progress { font-variant-numeric: tabular-nums; gap: 18px; }
+.progress progress {
+  appearance: none;
+  border: none;
+  width: clamp(80px, 16vw, 225px);
+  height: 4px;
+  background: #deded2;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.progress progress::-webkit-progress-bar { background: #deded2; }
+.progress progress::-webkit-progress-value { background: #416b59; }
+.progress progress::-moz-progress-bar { background: #416b59; }

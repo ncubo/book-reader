@@ -29,3 +29,7 @@ Thumbs.db
 node_modules/
 /src-tauri/target/
 /src-tauri/gen/schemas/
+
+# Browser test artifacts
+/test-results/
+/playwright-report/
