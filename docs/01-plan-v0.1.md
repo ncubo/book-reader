@@ -70,12 +70,20 @@ Playwright tests cover local selection, offline navigation, fragment links, miss
 
 ## Phase 3 · Make reading comfortable
 
-- [ ] Center the text column and limit its width to keep lines readable on large screens.
-- [ ] Offer light, sepia, and dark themes with legible text and controls on each background.
-- [ ] Let readers adjust font size, line spacing, and margins without losing their place.
-- [ ] Hide controls while reading and let readers bring them back with the mouse or keyboard. Turn pages without animation.
+- [x] Center the text column and limit its width to keep lines readable on large screens.
+- [x] Offer light, sepia, and dark themes with legible text and controls on each background.
+- [x] Let readers adjust font size, line spacing, and margins without losing their place.
+- [x] Hide controls while reading and let readers bring them back with the mouse or keyboard. Turn pages without animation.
 
 **Acceptance test** · Read for 20 minutes with your preferred settings and note any distractions or difficulties. Then try a large font in a narrow window and check that all text and images fit without horizontal scrolling.
+
+### Phase 3 results
+
+The **Aa** panel controls the theme, typeface, font size, line spacing, and margins. Focus mode keeps the original page dimensions so hiding the controls does not change the visible passage. See the [reading controls](../README.md#customize-the-page).
+
+Automated tests cover changes to the visible passage, theme colors, focus mode, and 32 px text in a 540 × 478 viewport. The macOS desktop check also verified that the same passage remained visible after changing the typeface, size, spacing, and margins. The 20-minute comfort assessment is still pending.
+
+Preferences apply to the current session. Phase 4 will save them across launches.
 
 ## Phase 4 · Resume reading
 

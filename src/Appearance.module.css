@@ -1,0 +1,83 @@
+.trigger, .panel button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  border-radius: 7px;
+}
+.trigger {
+  flex-shrink: 0;
+  font: 21px Georgia, serif;
+  width: 36px;
+  height: 36px;
+}
+.panel {
+  position: fixed;
+  inset: 59px clamp(14px, 4vw, 52px) auto auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(328px, 94vw);
+  max-height: calc(100dvh - 72px);
+  padding: 14px 19px;
+  border-radius: 16px;
+  border: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 44px #15170d24, 0 2px 8px #15170d0e;
+  font: 14px system-ui, sans-serif;
+}
+.panel :is(button, select):focus-visible, .trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.heading, .row, .stepper, .themes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.heading strong { font-weight: 600; font-size: 15px; }
+.heading button, .stepper button { width: 32px; height: 32px; }
+.trigger:hover, .trigger:has(+ :popover-open), .panel button:enabled:hover { background: var(--hover); }
+.panel button:disabled { opacity: .34; cursor: default; }
+.themes { gap: 10px; margin: 12px 0; }
+.themes button {
+  position: relative;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 0;
+  font-size: 12px;
+  border: var(--line);
+  border-radius: 10px;
+}
+.themes button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.themes button:hover { border-color: var(--accent); }
+.themes span { font: 23px Georgia, serif; }
+.themes svg { position: absolute; top: 5px; right: 5px; }
+.row { min-height: 46px; }
+.row select, .stepper {
+  box-sizing: border-box;
+  width: 144px;
+  height: 34px;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 8px;
+}
+.row select { cursor: pointer; padding-inline: 9px; }
+.panel .reset {
+  color: var(--accent);
+  font-size: 13px;
+  gap: 7px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+}

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { openEpubJS, openFoliate, type Engine, type Reader } from "./engine"
 import { BookError } from "./localBook"
 import { loadSample, samples, type Sample } from "./samples"
+import { defaults } from "./preferences"
 import type { Position } from "./position"
 
 type Source = { sample: Sample; engine: Engine } | { file: File }
@@ -21,6 +22,19 @@ export function useReader() {
   const [position, setPosition] = useState<Position>()
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
+  const [preferences, setPreferences] = useState(defaults)
+  const [focused, setFocused] = useState(false)
+
+  useLayoutEffect(() => {
+    session?.reader.applyPreferences(preferences)
+  }, [session, preferences])
+
+  function onPageClick(event: MouseEvent) {
+    document.querySelector<HTMLElement>("#appearance:popover-open")?.hidePopover()
+    if (!(event.target as Element)?.closest?.("a") && event.view?.getSelection()?.isCollapsed !== false) {
+      setFocused(false)
+    }
+  }
 
   function navigate(action: (reader: Reader) => Promise<void>) {
     const session = active.current
@@ -39,13 +53,25 @@ export function useReader() {
       }
       return
     }
-    if ((event.target as Element)?.tagName === "SELECT") return
+    if (event.key === "Escape") {
+      setFocused(false)
+      return
+    }
+    if ((event.target as Element)?.closest?.("select, input, [role=dialog]")) return
+    if (event.key.toLowerCase() === "f" && !event.repeat) {
+      event.preventDefault()
+      document.querySelector<HTMLElement>("#appearance:popover-open")?.hidePopover()
+      setFocused(current => !current)
+      return
+    }
+    if (event.key === "Tab") setFocused(false)
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
     event.preventDefault()
     navigate(reader => reader.turn(event.key === "ArrowRight" ? 1 : -1))
   }
 
   async function open(source: Source) {
+    setFocused(false)
     pending.current?.abort()
     const controller = new AbortController()
     pending.current = controller
@@ -74,7 +100,7 @@ export function useReader() {
     }
     try {
       const file = "file" in source ? source.file : await loadSample(source.sample, signal)
-      const options = { container, file, onKey, relocate, signal }
+      const options = { container, file, onKey, onPageClick, relocate, signal, preferences }
       const reader = "sample" in source && source.engine === "epub.js"
         ? await openEpubJS(options, source.sample)
         : await openFoliate(options, "file" in source)
@@ -111,5 +137,8 @@ export function useReader() {
     }
   }, [])
 
-  return { host, picker, session, position, error, loading, open, navigate, dismiss: () => setError("") }
+  return {
+    host, picker, session, position, error, loading, open, navigate, dismiss: () => setError(""),
+    preferences, setPreferences, focused, setFocused,
+  }
 }

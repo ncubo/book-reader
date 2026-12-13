@@ -118,3 +118,28 @@ test("long book and chapter names keep the page and controls inside a narrow win
     expect(column.x + column.width / 2).toBeCloseTo(width / 2, 0)
   }
 })
+
+test("large print and sepia fit in a small window and carry across books", async ({ page }) => {
+  await choose(page, sample)
+  await page.setViewportSize({ width: 540, height: 478 })
+  await page.getByRole("button", { name: "Reading settings" }).click()
+  const panel = page.getByRole("dialog")
+  await panel.getByRole("button", { name: "Sepia" }).click()
+  await panel.getByLabel("Margins").selectOption("Wide")
+  const increase = panel.getByLabel("Increase font size")
+  await increase.click({ clickCount: 12 })
+  await expect(increase).toBeDisabled()
+  await panel.getByLabel("Close settings").click()
+  await expect(page.frames()[1].locator("body")).toHaveCSS("font-size", "32px")
+  await expect(page.frames()[1].locator("p").first()).toHaveCSS("color", "rgb(70, 50, 34)")
+  const image = page.frames()[1].locator("img")
+  // At maximum size the heading may occupy the entire first page.
+  if ((await image.boundingBox())!.x > 540) await page.keyboard.press("ArrowRight")
+  await expect(image).toBeInViewport({ ratio: 0.99 })
+  await choose(page, "tests/fixtures/a-room-for-maps.epub")
+  await expect(page.frames()[1].locator("body")).toHaveCSS("font-size", "32px")
+  await expect(page.locator("main")).toHaveAttribute("data-theme", "Sepia")
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(540)
+  await page.keyboard.press("ArrowRight")
+  await expect(page.getByText(/^Page 2 of/)).toBeVisible()
+})

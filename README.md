@@ -2,7 +2,7 @@
 
 Book Reader is a desktop prototype for reading EPUB files offline. The goal is to capture the simplicity of reading on a Kindle, with an uncluttered page, discreet controls, and text you can adjust for comfort.
 
-**Project status** · Phase 2. You can open local DRM-free, reflowable EPUBs and navigate their contents. Closing the app clears your reading position.
+**Project status** · Phase 3. Open local DRM-free, reflowable EPUBs, customize the page, and read in focus mode. Reading position and settings reset when you close the app.
 
 ## Planned for the first release
 
@@ -31,7 +31,23 @@ npm run tauri dev
 - The page counter is relative to the current section. Several chapters may share one section.
 - If a file cannot be opened, the current book stays in place. Choose **Open EPUB** again to try another file.
 
-The reader uses foliate-js for local books. It reads the selected file without copying it into a library. Fixed layouts, DRM, and interactive content are unsupported. Reading preferences and progress are not yet saved.
+The reader uses foliate-js for local books. It reads the selected file without copying it into a library. Fixed layouts, DRM, and interactive content are unsupported.
+
+## Customize the page
+
+Open **Aa** to change the reading settings. Adjustments apply immediately and carry over when you open another book in the same session.
+
+| Setting | Options |
+| --- | --- |
+| Theme | Light, Sepia, Dark |
+| Typeface | Georgia, Palatino, Sans serif. Unavailable fonts fall back to a system font. |
+| Font size | 14–32 px |
+| Line spacing | Compact, Standard, Relaxed |
+| Margins | Narrow, Standard, Wide |
+
+Choose **Restore defaults** to reset all five settings. The page count can change as text reflows.
+
+Press **F** or click the focus icon next to **Aa** to hide the controls. The arrow keys still turn pages. Move the pointer over a side button to reveal it. Click the text or press **Esc** or **F** to bring the controls back.
 
 ## Compare the sample books
 
