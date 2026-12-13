@@ -2,16 +2,16 @@
 
 Book Reader is a desktop prototype for reading EPUB files offline. The goal is to capture the simplicity of reading on a Kindle, with an uncluttered page, discreet controls, and text you can adjust for comfort.
 
-**Project status** · Phase 3. Open local DRM-free, reflowable EPUBs, customize the page, and read in focus mode. Reading position and settings reset when you close the app.
+**Project status** · Phase 4. The desktop reader saves your reading settings and the last passage you visited in each book.
 
-## Planned for the first release
+## Features
 
 - Open a DRM-free EPUB from your computer.
 - Turn pages with the arrow keys or mouse and jump to chapters from the table of contents.
 - Adjust font size, line spacing, margins, and color theme.
 - Pick up where you left off when you reopen a book, even if the window size has changed.
 
-The app will store your reading progress and preferences locally. You won't need an account or an internet connection to read.
+The app stores your reading progress and preferences locally. You can read offline without an account.
 
 ## Run the desktop prototype
 
@@ -33,9 +33,17 @@ npm run tauri dev
 
 The reader uses foliate-js for local books. It reads the selected file without copying it into a library. Fixed layouts, DRM, and interactive content are unsupported.
 
+## Resume reading
+
+The app starts with a bundled sample. To resume a personal book, choose **Open EPUB** and select it again. The app identifies the file by its contents, so you can move or rename it. Editing or repackaging a book gives it a new identity.
+
+Page turns and chapter jumps save a reference to the passage. Page numbers can change with window size and typography. The theme, typeface, size, line spacing, and margins apply across books and launches. Focus mode resets when you close the app.
+
+The desktop app keeps these settings, file fingerprints, and reading positions in `reader.sqlite3` in the app's local data directory. On macOS the file is at `~/Library/Application Support/app.bookreader.desktop/reader.sqlite3`. The database does not store personal EPUB files or their paths. The browser preview uses separate browser storage.
+
 ## Customize the page
 
-Open **Aa** to change the reading settings. Adjustments apply immediately and carry over when you open another book in the same session.
+Open **Aa** to change the reading settings. Adjustments apply immediately and are saved automatically.
 
 | Setting | Options |
 | --- | --- |
@@ -51,15 +59,16 @@ Press **F** or click the focus icon next to **Aa** to hide the controls. The arr
 
 ## Compare the sample books
 
-Choose one of the two bundled examples from the title menu at the top left. For these examples, the engine menu switches between foliate-js and epub.js. Switching books or engines restarts the sample so each comparison begins at the same passage. See the [release plan and engine comparison](docs/01-plan-v0.1.md#phase-1-results).
+Choose one of the two bundled examples from the title menu at the top left. For these examples, the engine menu switches between foliate-js and epub.js. Each sample has a separate saved position for each engine. See the [release plan and engine comparison](docs/01-plan-v0.1.md#phase-1-results).
 
 ## Development checks
 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Run just the frontend at `http://localhost:1420`. |
-| `npm test` | Run the navigation unit tests. |
-| `npm run test:reader` | Use Playwright and an installed copy of Google Chrome to check pagination, local files, navigation, and error recovery. |
+| `npm test` | Run the navigation, preference, and book identity unit tests. |
+| `npm run test:reader` | Use Playwright and an installed copy of Google Chrome to check pagination, local files, navigation, resume behavior, and error recovery. |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | Verify that SQLite restores the latest position per book after reopening the database. |
 | `npm run build` | Type-check the project and build the frontend. |
 | `npm run tauri -- build --debug --no-bundle` | Build the desktop executable with local assets and no installer. |
 

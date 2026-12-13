@@ -7,15 +7,19 @@ import { currentChapter } from "./reader/contents"
 import type { Engine } from "./reader/engine"
 import { pageControls } from "./reader/position"
 import { samples } from "./reader/samples"
+import { initializeStorage } from "./reader/storage"
 import { useReader } from "./reader/useReader"
 import bookIcon from "./book.svg"
 import styles from "./Reader.module.css"
+
+// Resolve the saved layout before mounting the first paginated book.
+const initial = await initializeStorage()
 
 function App() {
   const {
     host, picker, session, position, error, loading, open, navigate, dismiss,
     preferences, setPreferences, focused, setFocused,
-  } = useReader()
+  } = useReader(initial)
   const sample = session && "sample" in session.source ? session.source : undefined
   const info = session?.reader.info
   const chapters = info?.chapters ?? []

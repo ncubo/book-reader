@@ -12,6 +12,11 @@ declare module "foliate-js/view.js" {
 
   export function makeBook(file: File): Promise<Book>
   export class View extends HTMLElement {
+    lastLocation: {
+      section: { current: number }
+      tocItem?: import("./contents").TocItem
+      cfi: string
+    }
     renderer: HTMLElement & {
       page: number
       pages: number

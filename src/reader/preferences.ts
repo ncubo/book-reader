@@ -53,3 +53,20 @@ export function pageStyles(prefs: Preferences) {
     }
   `
 }
+
+export function parsePreferences(raw: string | null): Preferences {
+  if (!raw) return defaults
+  try {
+    const value = JSON.parse(raw)
+    if (
+      typeof value?.theme !== "string" || !Object.hasOwn(themes, value.theme) ||
+      typeof value.font !== "string" || !Object.hasOwn(typefaces, value.font) ||
+      typeof value.spacing !== "string" || !Object.hasOwn(lineSpacing, value.spacing) ||
+      typeof value.margins !== "string" || !Object.hasOwn(margins, value.margins) ||
+      !Number.isInteger(value.size) || value.size < 14 || value.size > 32
+    ) return defaults
+    return value
+  } catch {
+    return defaults
+  }
+}

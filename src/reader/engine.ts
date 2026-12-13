@@ -1,5 +1,5 @@
 import type { Contents, Location } from "epubjs"
-import { getContents, type BookInfo, type TocItem } from "./contents"
+import { getContents, type BookInfo } from "./contents"
 import { BookError, checkBook, checkFile, prepareChapter } from "./localBook"
 import { pageStyles, type Preferences } from "./preferences"
 import type { Position } from "./position"
@@ -18,21 +18,16 @@ export interface Reader {
 interface Options {
   container: HTMLElement
   file: File
-  relocate: (position: Position) => void
+  saved: string | null
+  relocate: (position: Position, moved: boolean) => void
   onKey: (event: KeyboardEvent) => void
   signal: AbortSignal
   preferences: Preferences
   onPageClick: (event: MouseEvent) => void
 }
 
-interface Relocation {
-  section: { current: number }
-  tocItem?: TocItem
-  cfi: string
-}
-
 export async function openFoliate(
-  { container, file, relocate, onKey, signal, preferences, onPageClick }: Options,
+  { container, file, saved, relocate, onKey, signal, preferences, onPageClick }: Options,
   local: boolean,
 ): Promise<Reader> {
   await checkFile(file)
@@ -69,12 +64,17 @@ export async function openFoliate(
       doc.addEventListener("keydown", onKey)
       doc.addEventListener("click", onPageClick)
     })
-    view.addEventListener("relocate", event => {
-      const { section, cfi, tocItem } = (event as CustomEvent<Relocation>).detail
+    // The view has updated lastLocation by the time this renderer listener runs.
+    // An "anchor" relocation is pagination settling around the same text.
+    renderer.addEventListener("relocate", event => {
+      const { reason } = (event as CustomEvent<{ reason: string }>).detail
+      const { section, cfi, tocItem } = view.lastLocation
       // Foliate reserves a blank column at each end for chapter transitions.
       const total = renderer.pages - 2
       if (renderer.page >= 1 && renderer.page <= total) {
-        relocate({ chapter: section.current, page: renderer.page, total, cfi, href: tocItem?.href ?? undefined })
+        relocate({
+          chapter: section.current, page: renderer.page, total, cfi, href: tocItem?.href ?? undefined,
+        }, reason !== "anchor")
       }
     })
     const title = book.metadata.title
@@ -89,7 +89,12 @@ export async function openFoliate(
       const result = await view.goTo(target)
       if (!result || result.index < 0) throw new BookError("This section could not be loaded.")
     }
-    await jump(info.first)
+    if (saved?.startsWith("epubcfi(")) {
+      // A stale bookmark must never prevent the book from opening.
+      await jump(saved).catch(() => jump(info.first))
+    } else {
+      await jump(info.first)
+    }
     // Foliate ignores input while a turn is in progress, even after relocation.
     let pending = Promise.resolve()
     function navigate(action: () => Promise<void>) {
@@ -112,7 +117,7 @@ export async function openFoliate(
 
 // The second engine is retained only for the original comparison fixtures.
 export async function openEpubJS(
-  { container, file, relocate, onKey, preferences, onPageClick }: Options,
+  { container, file, saved, relocate, onKey, preferences, onPageClick }: Options,
   sample: { title: string; chapters: string[] },
 ): Promise<Reader> {
   const { default: epub } = await import("epubjs")
@@ -127,10 +132,17 @@ export async function openEpubJS(
     rendition.hooks.content.register(style)
     rendition.on("click", onPageClick)
     rendition.on("keydown", onKey)
+    const display = rendition.display.bind(rendition) as Reader["goTo"]
+    let navigating = false
     rendition.on("relocated", ({ start }: Location) => {
-      relocate({ chapter: start.index, ...start.displayed, cfi: start.cfi })
+      relocate({ chapter: start.index, ...start.displayed, cfi: start.cfi }, navigating)
+      navigating = false
     })
-    await rendition.display(0)
+    if (saved?.startsWith("epubcfi(")) {
+      await rendition.display(saved).catch(() => rendition.display(0))
+    } else {
+      await rendition.display(0)
+    }
     return {
       info: {
         title: sample.title, first: 0, last: sample.chapters.length - 1,
@@ -145,8 +157,14 @@ export async function openEpubJS(
         if (Array.isArray(items)) items.forEach(style)
         if (anchor) void rendition.display(anchor)
       },
-      turn: dir => dir === 1 ? rendition.next() : rendition.prev(),
-      goTo: rendition.display.bind(rendition) as Reader["goTo"],
+      turn(dir) {
+        navigating = true
+        return dir === 1 ? rendition.next() : rendition.prev()
+      },
+      goTo(target) {
+        navigating = true
+        return display(target)
+      },
       destroy: () => book.destroy(),
     }
   } catch (error) {

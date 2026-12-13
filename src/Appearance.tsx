@@ -1,11 +1,11 @@
-import { useRef } from "react"
+import { useRef, type Dispatch, type SetStateAction } from "react"
 import { Check, Minus, Plus, RotateCcw, X } from "lucide-react"
 import { defaults, lineSpacing, margins, themes, typefaces, type Preferences } from "./reader/preferences"
 import styles from "./Appearance.module.css"
 
 interface Props {
   value: Preferences
-  onChange: (next: Preferences) => void
+  onChange: Dispatch<SetStateAction<Preferences>>
 }
 
 function keys<T extends object>(record: T) {
@@ -14,7 +14,7 @@ function keys<T extends object>(record: T) {
 
 export function Appearance({ value, onChange }: Props) {
   const panel = useRef<HTMLDivElement>(null)
-  const update = (patch: Partial<Preferences>) => onChange({ ...value, ...patch })
+  const update = (patch: Partial<Preferences>) => onChange(current => ({ ...current, ...patch }))
   return <>
     <button className={styles.trigger} aria-label="Reading settings" title="Reading settings"
       popoverTarget="appearance">Aa</button>

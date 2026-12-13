@@ -16,7 +16,7 @@ Book Reader will share one desktop codebase across macOS, Windows, and Linux. Th
 | EPUB | epub.js and foliate-js | Use foliate-js for local files and keep epub.js for sample comparisons. |
 | Styling | CSS Modules and Lucide React | Style the reading column, themes, and controls with consistent icons. |
 | State | React state, with Zustand if needed | Keep state local until multiple views need to share it. |
-| Storage | SQLite | Store preferences and per-book reading positions locally in Phase 4. |
+| Storage | SQLite | Store preferences and per-book reading positions locally through rusqlite. |
 | Testing | Vitest, Playwright, and Cargo tests | Check navigation logic, browser rendering, and native Rust code. |
 
 Keep EPUB operations behind a small TypeScript interface for opening books, turning pages, and saving or restoring a reading position. This lets us compare engines with the same controls and test books.
@@ -83,15 +83,23 @@ The **Aa** panel controls the theme, typeface, font size, line spacing, and marg
 
 Automated tests cover changes to the visible passage, theme colors, focus mode, and 32 px text in a 540 × 478 viewport. The macOS desktop check also verified that the same passage remained visible after changing the typeface, size, spacing, and margins. The 20-minute comfort assessment is still pending.
 
-Preferences apply to the current session. Phase 4 will save them across launches.
+Phase 3 applied preferences within a session. Phase 4 adds persistence across launches.
 
 ## Phase 4 · Resume reading
 
-- [ ] Save preferences and each book's reading position locally as the reader advances and when the app closes.
-- [ ] Anchor the reading position to the book's content. Page numbers can change when readers adjust the typography.
-- [ ] Restore preferences before calculating page boundaries, then return to the saved passage.
+- [x] Save preferences and each book's reading position locally as the reader advances and when the app closes.
+- [x] Anchor the reading position to the book's content. Page numbers can change when readers adjust the typography.
+- [x] Restore preferences before calculating page boundaries, then return to the saved passage.
 
 **Acceptance test** · Stop at different passages in two books, close the app, and reopen the books in reverse order. Verify that each book opens at its saved position and that the app retains your reading preferences.
+
+### Phase 4 results
+
+The desktop app uses SQLite in the local application data directory. Each personal book is identified by a SHA-256 fingerprint computed in chunks. The database stores the latest EPUB Canonical Fragment Identifier (CFI) for that book. Changes to the layout alone do not move the saved position. Preferences load before the first book opens, and the window waits for pending writes when closing.
+
+Readers select the file again to resume. The app retains neither the file nor its path. The [README](../README.md#resume-reading) describes this workflow and the separate storage used by the browser preview.
+
+A macOS test opened two sample files as local books, changed the reading settings, and closed the window. On the next launch, it opened the renamed files in reverse order in a narrower window. The saved passage, chapter, theme, and font size were restored. The test used a separate SQLite database and simulated file selection.
 
 ## Phase 5 · Prepare the v0.1 release
 

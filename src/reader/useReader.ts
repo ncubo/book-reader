@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { openEpubJS, openFoliate, type Engine, type Reader } from "./engine"
 import { BookError } from "./localBook"
 import { loadSample, samples, type Sample } from "./samples"
-import { defaults } from "./preferences"
+import type { Preferences } from "./preferences"
+import { bookKey, readState, writeState } from "./storage"
 import type { Position } from "./position"
 
 type Source = { sample: Sample; engine: Engine } | { file: File }
@@ -13,7 +14,7 @@ function dispose(session: Session | undefined) {
   session?.container.remove()
 }
 
-export function useReader() {
+export function useReader(initialState: { preferences: Preferences; available: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const active = useRef<Session | undefined>(undefined)
@@ -22,12 +23,20 @@ export function useReader() {
   const [position, setPosition] = useState<Position>()
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
-  const [preferences, setPreferences] = useState(defaults)
+  const [preferences, setPreferences] = useState(initialState.preferences)
+  const previousPreferences = useRef(preferences)
+  const [storageWarning, setStorageWarning] = useState(!initialState.available)
   const [focused, setFocused] = useState(false)
 
   useLayoutEffect(() => {
     session?.reader.applyPreferences(preferences)
   }, [session, preferences])
+
+  useLayoutEffect(() => {
+    if (preferences === previousPreferences.current) return
+    previousPreferences.current = preferences
+    void writeState("preferences", JSON.stringify(preferences)).catch(() => setStorageWarning(true))
+  }, [preferences])
 
   function onPageClick(event: MouseEvent) {
     document.querySelector<HTMLElement>("#appearance:popover-open")?.hidePopover()
@@ -94,13 +103,31 @@ export function useReader() {
     }, { once: true })
 
     let initial: Position | undefined
-    function relocate(next: Position) {
-      if (active.current?.container === container) setPosition(next)
-      else initial = next
-    }
     try {
       const file = "file" in source ? source.file : await loadSample(source.sample, signal)
-      const options = { container, file, onKey, onPageClick, relocate, signal, preferences }
+      const key = "file" in source
+        ? await bookKey(file, signal)
+        : `sample:${source.engine}:${source.sample.title}`
+      const saved = await readState(key).catch(() => {
+        setStorageWarning(true)
+        return null
+      })
+      signal.throwIfAborted()
+      let lastSaved = saved
+      function relocate(next: Position, moved: boolean) {
+        if (active.current?.container !== container) {
+          initial = next
+          return
+        }
+        setPosition(next)
+        if (!moved || !next.cfi || next.cfi === lastSaved) return
+        lastSaved = next.cfi
+        void writeState(key, next.cfi).catch(() => {
+          lastSaved = null
+          setStorageWarning(true)
+        })
+      }
+      const options = { container, file, onKey, onPageClick, relocate, signal, preferences, saved }
       const reader = "sample" in source && source.engine === "epub.js"
         ? await openEpubJS(options, source.sample)
         : await openFoliate(options, "file" in source)
@@ -138,7 +165,9 @@ export function useReader() {
   }, [])
 
   return {
-    host, picker, session, position, error, loading, open, navigate, dismiss: () => setError(""),
+    host, picker, session, position, loading, open, navigate,
+    error: error || (storageWarning ? "Local storage is unavailable. Your progress and settings may not be saved." : ""),
+    dismiss: () => error ? setError("") : setStorageWarning(false),
     preferences, setPreferences, focused, setFocused,
   }
 }

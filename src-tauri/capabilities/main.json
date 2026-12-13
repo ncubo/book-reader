@@ -1,0 +1,10 @@
+{
+  "identifier": "main",
+  "description": "Wait for pending reading progress writes before closing the main window.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-destroy"
+  ]
+}
