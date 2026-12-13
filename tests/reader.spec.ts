@@ -39,7 +39,11 @@ async function openSample(page: Page, engine: string, title: string) {
   await expect(status).toBeVisible()
   await page.getByLabel("Reading engine").selectOption(engine)
   await expect(status).toBeVisible()
-  await page.getByLabel("Sample book").selectOption(title)
+  await expect(page.getByTestId("page")).toHaveAttribute("aria-busy", "false")
+  await expect(page.getByLabel("Reading engine")).toHaveValue(engine)
+  await page.getByLabel("Book", { exact: true }).selectOption(title)
+  await expect(page.getByTestId("page")).toHaveAttribute("aria-busy", "false")
+  await expect(page.getByLabel("Book", { exact: true })).toHaveValue(title)
   await expect(status).toBeVisible()
   return { status, errors }
 }

@@ -1,116 +1,91 @@
-import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { ChevronDown, ChevronLeft, ChevronRight, Layers, List } from "lucide-react"
-import { openEpubJS, openFoliate, type Engine, type Reader } from "./reader/engine"
-import { pageControls, type Position } from "./reader/position"
+import { ChevronDown, ChevronLeft, ChevronRight, FolderOpen, Layers, List, X } from "lucide-react"
+import { currentChapter } from "./reader/contents"
+import type { Engine } from "./reader/engine"
+import { pageControls } from "./reader/position"
 import { samples } from "./reader/samples"
+import { useReader } from "./reader/useReader"
 import bookIcon from "./book.svg"
 import styles from "./Reader.module.css"
 
 function App() {
-  const host = useRef<HTMLDivElement>(null)
-  const reader = useRef<Reader | null>(null)
-  const [book, setBook] = useState(samples[0])
-  const [engine, setEngine] = useState<Engine>("foliate-js")
-  const [position, setPosition] = useState<Position>()
-  const [error, setError] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    const container = document.createElement("div")
-    host.current!.append(container)
-    const controller = new AbortController()
-    const { signal } = controller
-    setPosition(undefined)
-    setError(false)
-
-    function onKey(event: KeyboardEvent) {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-          (event.target as Element)?.tagName === "SELECT") return
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
-      event.preventDefault()
-      void reader.current?.turn(event.key === "ArrowRight" ? 1 : -1)
-    }
-    window.addEventListener("keydown", onKey, { signal })
-
-    async function load() {
-      const response = await fetch(book.url, { signal })
-      if (!response.ok) throw new Error("Missing EPUB fixture")
-      const file = new File([await response.blob()], book.title + ".epub", { type: "application/epub+zip" })
-      const open = engine === "foliate-js" ? openFoliate : openEpubJS
-      const session = await open({
-        container, file, onKey, target: 0,
-        relocate: next => { if (!signal.aborted) setPosition(next) },
-      })
-      if (signal.aborted) session.destroy()
-      else reader.current = session
-    }
-    load().catch(reason => {
-      if (!signal.aborted) {
-        console.error(reason)
-        setError(true)
-      }
-    })
-    return () => {
-      controller.abort()
-      reader.current?.destroy()
-      reader.current = null
-      container.remove()
-    }
-  }, [book, engine, attempt])
-
-  const chapter = position?.chapter ?? 0
-  const { canGoBack, canGoForward } = pageControls(position, book.chapters.length)
+  const { host, picker, session, position, error, loading, open, navigate, dismiss } = useReader()
+  const sample = session && "sample" in session.source ? session.source : undefined
+  const info = session?.reader.info
+  const chapters = info?.chapters ?? []
+  const chapter = currentChapter(chapters, position?.chapter ?? 0, position?.href)
+  const { canGoBack, canGoForward } = pageControls(position, (info?.last ?? 0) + 1, info?.first)
+  const engine = sample?.engine ?? "foliate-js"
 
   return <main className={styles.reader}>
     <header className={styles.bar}>
       <label className={styles.book}>
         <img src={bookIcon} alt="" width="34" />
-        <select aria-label="Sample book" value={book.title} onChange={e => {
-          setBook(samples[e.target.selectedIndex])
+        <select aria-label="Book" title={info?.title} value={sample?.sample.title ?? ""} onChange={e => {
+          const selection = samples.find(item => item.title === e.target.value)
+          if (selection && selection !== sample?.sample) void open({ sample: selection, engine })
           e.target.blur()
         }}>
-          {samples.map(sample => <option key={sample.title}>{sample.title}</option>)}
+          {!sample && <option value="">{info?.title ?? "Book Reader"}</option>}
+          <optgroup label="Sample books">
+            {samples.map(item => <option key={item.title}>{item.title}</option>)}
+          </optgroup>
         </select>
         <ChevronDown size={16} />
       </label>
-      <label className={styles.engine}>
+      {sample && <label className={styles.engine}>
         <Layers size={16} />
         <select aria-label="Reading engine" value={engine} onChange={e => {
-          setEngine(e.target.value as Engine)
+          if (e.target.value !== engine) void open({ sample: sample.sample, engine: e.target.value as Engine })
           e.target.blur()
         }}>
           <option>foliate-js</option>
           <option>epub.js</option>
         </select>
         <ChevronDown size={14} />
-      </label>
+      </label>}
+      <input ref={picker} type="file" accept=".epub,application/epub+zip" hidden onChange={e => {
+        const file = e.target.files?.[0]
+        e.target.value = ""
+        if (file) void open({ file })
+      }} />
+      <button className={styles.open} onClick={() => picker.current?.click()}>
+        <FolderOpen size={16} /> Open EPUB
+      </button>
     </header>
 
     <section className={styles.spread} aria-label="Reading area">
-      <button aria-label="Previous page" disabled={!canGoBack} onClick={() => reader.current?.turn(-1)}>
+      <button aria-label="Previous page" disabled={!canGoBack} onClick={() => navigate(reader => reader.turn(-1))}>
         <ChevronLeft />
       </button>
-      <div data-testid="page" ref={host} className={styles.host} />
-      {error && <div role="alert">Could not load this book. <button onClick={() => setAttempt(attempt + 1)}>Retry</button></div>}
-      <button aria-label="Next page" disabled={!canGoForward} onClick={() => reader.current?.turn(1)}>
+      <div data-testid="page" aria-busy={loading} ref={host} className={styles.host} />
+      <button aria-label="Next page" disabled={!canGoForward} onClick={() => navigate(reader => reader.turn(1))}>
         <ChevronRight />
       </button>
+      {loading && <div className={styles.notice} role="status">Opening book…</div>}
+      {error && <div className={styles.notice} role="alert">
+        {error}
+        <button onClick={dismiss} aria-label="Dismiss error"><X size={18} /></button>
+      </div>}
     </section>
 
     <footer className={styles.bar}>
       <label>
         <List size={18} />
-        <select aria-label="Chapter" value={chapter} onChange={e => {
-          void reader.current?.goTo(Number(e.target.value))
+        <select aria-label="Chapter" title={chapters[chapter]?.title} value={chapter} onChange={e => {
+          const target = chapters[Number(e.target.value)].target
+          navigate(reader => reader.goTo(target))
           e.target.blur()
         }}>
-          {book.chapters.map((title, i) => <option key={title} value={i}>{title}</option>)}
+          {chapter < 0 && <option value={-1} disabled>Contents</option>}
+          {chapters.map((item, i) => <option key={i} value={i}>
+            {"\u2003".repeat(item.depth)}{item.title}
+          </option>)}
         </select>
         <ChevronDown size={14} />
       </label>
       {position && <div className={styles.progress}>
-        <progress aria-label="Chapter progress" value={position.page} max={position.total} />
+        <progress aria-label="Section progress" value={position.page} max={position.total} />
         <span aria-live="polite">Page {position.page} of {position.total}</span>
       </div>}
     </footer>

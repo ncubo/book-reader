@@ -1,0 +1,120 @@
+import { readFile } from "node:fs/promises"
+import JSZip from "jszip"
+import { expect, test, type Page } from "@playwright/test"
+
+const sample = "tests/fixtures/the-quiet-coast.epub"
+
+async function choose(page: Page, path: string | Buffer) {
+  const dialog = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Open EPUB" }).click()
+  await (await dialog).setFiles(typeof path === "string" ? path : {
+    name: "My book.epub", mimeType: "application/epub+zip", buffer: path,
+  })
+  await expect(page.getByTestId("page")).toHaveAttribute("aria-busy", "false")
+}
+
+async function customBook(change: (zip: JSZip) => Promise<void>) {
+  const zip = await JSZip.loadAsync(await readFile(sample))
+  await change(zip)
+  return zip.generateAsync({ type: "nodebuffer" })
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/")
+  await expect(page.getByText(/^Page 1 of/)).toBeVisible()
+  await page.context().setOffline(true)
+})
+
+test("opens an illustrated EPUB offline and crosses chapter boundaries", async ({ page }) => {
+  await choose(page, sample)
+  await expect(page.getByLabel("Reading engine")).toHaveCount(0)
+  const chapters = page.getByLabel("Chapter", { exact: true })
+  const frame = () => page.frames()[1]
+  await expect.poll(() => frame().locator("img").evaluate(el => (el as HTMLImageElement).naturalWidth)).toBe(1200)
+  await chapters.selectOption({ label: "A Day in Glass" })
+  await expect(chapters).toHaveValue("1")
+  await expect(frame().locator("h1")).toHaveText("A Day in Glass")
+  await page.keyboard.press("ArrowLeft")
+  await expect(chapters).toHaveValue("0")
+  await page.keyboard.press("ArrowRight")
+  await expect(chapters).toHaveValue("1")
+  await expect(frame().locator("h1")).toHaveText("A Day in Glass")
+  await expect(page.getByRole("alert")).toHaveCount(0)
+})
+
+test("keeps the open book and position on error, then accepts a different file", async ({ page }) => {
+  await choose(page, sample)
+  await page.keyboard.press("ArrowRight")
+  await expect(page.getByText(/^Page 2 of/)).toBeVisible()
+  for (const bad of [Buffer.from("broken"), Buffer.from("PK\x03\x04broken")]) {
+    await choose(page, bad)
+    await expect(page.getByRole("alert")).toContainText("damaged")
+    await expect(page.getByText(/^Page 2 of/)).toBeVisible()
+    await page.getByLabel("Dismiss error").click()
+  }
+  await choose(page, "tests/fixtures/a-room-for-maps.epub")
+  await expect(page.getByLabel("Book", { exact: true })).toHaveAttribute("title", "A Room for Maps")
+  await expect(page.frames()[1].locator("h1")).toHaveText("The Paper City")
+})
+
+test("reads nested entries and fragment targets in a single section", async ({ page }) => {
+  const book = await customBook(async zip => {
+    const nav = await zip.file("nav.xhtml")!.async("text")
+    zip.file("nav.xhtml", nav.replace("The Lightkeeper</a>", 'Opening</a><ol><li><a href="c1.xhtml#p14">The Letter</a></li></ol>'))
+  })
+  await choose(page, book)
+  const chapters = page.getByLabel("Chapter", { exact: true })
+  await expect(chapters.locator("option")).toHaveCount(4)
+  await chapters.selectOption("1")
+  await expect(chapters).toHaveValue("1")
+  await expect(page.getByText(/^Page 1 of/)).toHaveCount(0)
+})
+
+test("uses section numbers without a TOC and blocks active content", async ({ page }) => {
+  const book = await customBook(async zip => {
+    zip.remove("nav.xhtml")
+    const content = await zip.file("c1.xhtml")!.async("text")
+    zip.file("c1.xhtml", content.replace("<body>", '<body><script>document.title="Changed"</script>'))
+  })
+  await choose(page, book)
+  await expect(page.getByLabel("Chapter", { exact: true })).toHaveAttribute("title", "Section 1")
+  await expect(page.frames()[1].locator("script")).toHaveCount(0)
+  await expect(page.frames()[1].locator("h1")).toHaveText("The Lightkeeper")
+})
+
+test("explains unsupported fixed layouts", async ({ page }) => {
+  const book = await customBook(async zip => {
+    const opf = await zip.file("book.opf")!.async("text")
+    zip.file("book.opf", opf.replace("</metadata>", '<meta property="rendition:layout">pre-paginated</meta></metadata>'))
+  })
+  await choose(page, book)
+  await expect(page.getByRole("alert")).toContainText("Fixed-layout")
+})
+
+test("long book and chapter names keep the page and controls inside a narrow window", async ({ page }) => {
+  const book = await customBook(async zip => {
+    const nav = await zip.file("nav.xhtml")!.async("text")
+    const opf = await zip.file("book.opf")!.async("text")
+    const longTitle = "A very long title that should only affect the menu, even when another chapter is selected"
+    zip.file("nav.xhtml", nav.replace("Low Water", longTitle))
+    zip.file("book.opf", opf.replace("The Quiet Coast", longTitle))
+  })
+  await choose(page, book)
+  await page.getByLabel("Next page").click()
+  await expect(page.getByText(/^Page 2 of/)).toBeVisible()
+
+  for (const [width, height] of [[584, 925], [540, 478], [1080, 840]]) {
+    await page.setViewportSize({ width, height })
+    const dimensions = await page.evaluate(() => {
+      const root = document.documentElement
+      return { width: root.scrollWidth, height: root.scrollHeight }
+    })
+    expect(dimensions).toEqual({ width, height })
+    for (const name of ["Previous page", "Next page", "Open EPUB"]) {
+      await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 })
+    }
+    await expect(page.getByRole("progressbar")).toBeInViewport({ ratio: 1 })
+    const column = (await page.getByTestId("page").boundingBox())!
+    expect(column.x + column.width / 2).toBeCloseTo(width / 2, 0)
+  }
+})

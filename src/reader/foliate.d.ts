@@ -1,13 +1,24 @@
 declare module "foliate-js/view.js" {
+  export interface Book {
+    metadata: { title?: string | Record<string, string> }
+    resources: { manifest: { href: string; mediaType: string }[] }
+    sections: { id: string; size: number; linear?: string }[]
+    toc?: import("./contents").TocItem[]
+    rendition: { layout?: string }
+    transformTarget: EventTarget
+    loadText(path: string): Promise<string | null>
+    destroy(): void
+  }
+
+  export function makeBook(file: File): Promise<Book>
   export class View extends HTMLElement {
-    book: { destroy(): void }
     renderer: HTMLElement & {
       page: number
       pages: number
       setStyles(css: string): void
     }
-    open(file: File): Promise<void>
-    goTo(target: string | number): Promise<void>
+    open(book: Book): Promise<void>
+    goTo(target: string | number): Promise<{ index: number } | undefined>
     next(): Promise<void>
     prev(): Promise<void>
     close(): void

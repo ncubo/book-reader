@@ -2,7 +2,7 @@
 
 Book Reader is a desktop prototype for reading EPUB files offline. The goal is to capture the simplicity of reading on a Kindle, with an uncluttered page, discreet controls, and text you can adjust for comfort.
 
-**Project status** · Phase 1. You can read two bundled sample books. Opening your own EPUB files and saving progress are planned for later phases.
+**Project status** · Phase 2. You can open local DRM-free, reflowable EPUBs and navigate their contents. Closing the app clears your reading position.
 
 ## Planned for the first release
 
@@ -24,9 +24,18 @@ npm ci
 npm run tauri dev
 ```
 
-Choose a sample from the book title at the top left. Use the arrow keys or side buttons to turn pages. The chapter menu and page count are at the bottom. The count is relative to the current chapter.
+## Read a book
 
-The top-right menu switches between foliate-js and epub.js. Switching books or engines restarts the sample so each comparison begins at the same passage. See the [release plan and engine comparison](docs/01-plan-v0.1.md#phase-1-results).
+- Choose **Open EPUB** or press **⌘O** on macOS or **Ctrl+O** on Windows and Linux. Select a local `.epub` file.
+- Turn pages with **←** and **→** or the side buttons. The bottom-left menu opens the table of contents. Books without an index use numbered sections.
+- The page counter is relative to the current section. Several chapters may share one section.
+- If a file cannot be opened, the current book stays in place. Choose **Open EPUB** again to try another file.
+
+The reader uses foliate-js for local books. It reads the selected file without copying it into a library. Fixed layouts, DRM, and interactive content are unsupported. Reading preferences and progress are not yet saved.
+
+## Compare the sample books
+
+Choose one of the two bundled examples from the title menu at the top left. For these examples, the engine menu switches between foliate-js and epub.js. Switching books or engines restarts the sample so each comparison begins at the same passage. See the [release plan and engine comparison](docs/01-plan-v0.1.md#phase-1-results).
 
 ## Development checks
 
@@ -34,7 +43,7 @@ The top-right menu switches between foliate-js and epub.js. Switching books or e
 | --- | --- |
 | `npm run dev` | Run just the frontend at `http://localhost:1420`. |
 | `npm test` | Run the navigation unit tests. |
-| `npm run test:reader` | Exercise both engines in an installed copy of Google Chrome using Playwright. |
+| `npm run test:reader` | Use Playwright and an installed copy of Google Chrome to check pagination, local files, navigation, and error recovery. |
 | `npm run build` | Type-check the project and build the frontend. |
 | `npm run tauri -- build --debug --no-bundle` | Build the desktop executable with local assets and no installer. |
 

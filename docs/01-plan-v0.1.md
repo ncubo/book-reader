@@ -10,10 +10,10 @@ Book Reader will share one desktop codebase across macOS, Windows, and Linux. Th
 
 | Area | Technology | Role |
 | --- | --- | --- |
-| Desktop | Tauri 2 and Rust | Manage the application window, native file picker, and access to local books. |
+| Desktop | Tauri 2 and Rust | Host the reading window and use its web view to open the system file picker. |
 | Interface | React and TypeScript | Build the reader, navigation controls, and settings. |
 | Development | Vite | Run the frontend during development and bundle it for release. |
-| EPUB | epub.js and foliate-js | Use foliate-js by default and keep epub.js for comparison in the prototype. |
+| EPUB | epub.js and foliate-js | Use foliate-js for local files and keep epub.js for sample comparisons. |
 | Styling | CSS Modules and Lucide React | Style the reading column, themes, and controls with consistent icons. |
 | State | React state, with Zustand if needed | Keep state local until multiple views need to share it. |
 | Storage | SQLite | Store preferences and per-book reading positions locally in Phase 4. |
@@ -49,16 +49,24 @@ In all four runs, the first word of page two remained visible after resizing. Th
 
 Run `npm run test:reader` to repeat the continuity and chapter checks in Chrome. Page counts can differ between Chrome and the operating system's web view. The tests use word positions instead of fixed page counts.
 
-**Limits** · The selector and chapter labels use bundled sample metadata. Switching engines resets the position. Personal files, persistent progress, and testing on Windows and Linux are still pending.
+**Phase 1 limits** · The comparison used bundled samples only. Switching engines resets the position.
 
 ## Phase 2 · Open and navigate a book
 
-- [ ] Add an “Open EPUB” button that opens the system file picker.
-- [ ] Support page turns in both directions with the arrow keys and discreet on-screen buttons.
-- [ ] Link the table of contents to each chapter and allow page turns across chapter boundaries.
-- [ ] Show a clear message for damaged or unsupported files and let the reader choose another file.
+- [x] Add an “Open EPUB” button that opens the system file picker.
+- [x] Support page turns in both directions with the arrow keys and discreet on-screen buttons.
+- [x] Link the table of contents to each chapter and allow page turns across chapter boundaries.
+- [x] Show a clear message for damaged or unsupported files and let the reader choose another file.
 
 **Acceptance test** · Open a book offline, jump to a chapter from the table of contents, and turn pages across a chapter boundary in both directions. Then try to open a damaged file and verify that you can resume reading without restarting the app.
+
+### Phase 2 results
+
+**Open EPUB** uses the web view's file input. The system picker supplies the selected file without requiring general filesystem access. A new book loads in a separate container at the current reading width. If loading fails, the previous book and position remain available.
+
+Local books use foliate-js. The reader derives chapter labels and targets from the EPUB, including nested links and fragments. Where the table of contents has gaps, it provides numbered sections in reading order. DOMPurify removes active markup before display. The sample books retain their original engine comparison menu.
+
+Playwright tests cover local selection, offline navigation, fragment links, missing indexes, fixed layouts, and error recovery. A macOS Tauri check simulated file selection with the two bundled EPUBs and verified that a damaged file did not replace the current book. Windows and Linux checks are pending.
 
 ## Phase 3 · Make reading comfortable
 
