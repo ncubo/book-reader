@@ -15,7 +15,7 @@ The app will store your reading progress and preferences locally. You won't need
 
 ## Getting started
 
-The [v0.1 release plan](docs/01-plan-v0.1.md) outlines each development phase and how to verify it. We'll start by testing EPUB pagination in a desktop window before choosing a technology stack.
+We're targeting macOS, Windows, and Linux with Tauri 2, Rust, React, and TypeScript. The [v0.1 release plan](docs/01-plan-v0.1.md#technology-stack) describes the stack and how we'll compare EPUB engines in the first prototype.
 
 ## Project conventions
 

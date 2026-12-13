@@ -4,12 +4,29 @@
 
 The first release will support DRM-free, reflowable EPUBs. In these books, line breaks and page boundaries adapt to the available space. Fixed-layout EPUBs, PDFs, a personal library, annotations, and synchronization are out of scope for v0.1.
 
+## Technology stack
+
+Book Reader will share one desktop codebase across macOS, Windows, and Linux. We'll start testing on macOS and verify pagination on each platform before release.
+
+| Area | Technology | Role |
+| --- | --- | --- |
+| Desktop | Tauri 2 and Rust | Manage the application window, native file picker, and access to local books. |
+| Interface | React and TypeScript | Build the reader, navigation controls, and settings. |
+| Development | Vite | Run the frontend during development and bundle it for release. |
+| EPUB | epub.js and foliate-js | Compare both engines in Phase 1 and select one for the app. |
+| Styling | CSS Modules and Lucide React | Style the reading column, themes, and controls with consistent icons. |
+| State | React state, with Zustand if needed | Keep state local until multiple views need to share it. |
+| Storage | SQLite | Store preferences and per-book reading positions locally in Phase 4. |
+| Testing | Vitest and Cargo tests | Test frontend logic and native Rust code respectively. |
+
+Keep EPUB operations behind a small TypeScript interface for opening books, turning pages, and saving or restoring a reading position. This lets us compare engines with the same controls and test books.
+
 ## Phase 1 · Test pagination on desktop
 
-- [ ] Choose the first operating system to test on. Prepare two EPUBs we have permission to use, one with text only and one with images and multiple chapters.
-- [ ] Try a reading engine in a desktop window using a sample book.
-- [ ] Check how the engine calculates page boundaries and tracks the visible passage when the window width changes.
-- [ ] Document the chosen technology, its limitations, and how to run the prototype.
+- [ ] Set up a Tauri 2 window with React, TypeScript, and Vite on macOS.
+- [ ] Prepare two EPUBs we have permission to use, one with text only and one with images and multiple chapters.
+- [ ] Run the same offline reading test with epub.js and foliate-js. Compare page breaks, image sizing, and position tracking after resizing.
+- [ ] Record the results, the selected engine, its limitations, and how to run the prototype.
 
 **Acceptance test** · Read halfway through a chapter, resize the window, and verify that the same passage stays visible. Turn the page and check that no text is skipped.
 
@@ -41,8 +58,8 @@ The first release will support DRM-free, reflowable EPUBs. In these books, line 
 
 ## Phase 5 · Prepare the v0.1 release
 
-- [ ] Package the app for installation on the operating system chosen in Phase 1.
-- [ ] Repeat the previous acceptance tests offline using the installed app.
+- [ ] Build installation packages for macOS, Windows, and Linux.
+- [ ] Repeat the previous acceptance tests offline on each platform and record any differences in pagination or navigation.
 - [ ] Update the [README](../README.md) with installation steps, controls, and known limitations.
 
 **Acceptance test** · A reader can install the app, open their own EPUB, adjust the reading settings, close the app, and resume reading without using a terminal.

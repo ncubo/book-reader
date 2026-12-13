@@ -24,3 +24,8 @@ Thumbs.db
 
 # Only commit EPUB fixtures that we have permission to redistribute.
 !/tests/fixtures/**/*.epub
+
+# Frontend and Tauri build artifacts
+node_modules/
+/src-tauri/target/
+/src-tauri/gen/schemas/
