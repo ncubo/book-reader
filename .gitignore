@@ -1,0 +1,26 @@
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Build output, caches, and logs
+/build/
+/dist/
+/out/
+/.cache/
+*.log
+
+# Personal books and local reading data
+*.epub
+/local-data/
+
+# Only commit EPUB fixtures that we have permission to redistribute.
+!/tests/fixtures/**/*.epub
