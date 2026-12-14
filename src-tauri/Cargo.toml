@@ -2,6 +2,7 @@
 name = "book-reader"
 version = "0.1.0"
 edition = "2021"
+authors = ["Book Reader contributors"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

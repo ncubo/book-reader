@@ -1,8 +1,8 @@
 # Book Reader
 
-Book Reader is a desktop prototype for reading EPUB files offline. The goal is to capture the simplicity of reading on a Kindle, with an uncluttered page, discreet controls, and text you can adjust for comfort.
+Book Reader is a desktop app for reading EPUB files offline. The goal is to capture the simplicity of reading on a Kindle, with an uncluttered page, discreet controls, and text you can adjust for comfort.
 
-**Project status** · Phase 4. The desktop reader saves your reading settings and the last passage you visited in each book.
+**Project status** · v0.1.0 is in local release testing. See the [package checks](docs/02-release-checks.md) for platform coverage and remaining tests.
 
 ## Features
 
@@ -13,9 +13,26 @@ Book Reader is a desktop prototype for reading EPUB files offline. The goal is t
 
 The app stores your reading progress and preferences locally. You can read offline without an account.
 
-## Run the desktop prototype
+## Install Book Reader
 
-The project targets macOS, Windows, and Linux. The prototype has been tested on macOS with Node.js 22.23, npm 10, and Rust 1.100. Install Node.js, npm, Rust with Cargo, and the [Tauri prerequisites for your operating system](https://v2.tauri.app/start/prerequisites/).
+Choose the package that matches your system and processor. The local test builds are not published releases. Installation may require internet access for missing system components. Reading works offline.
+
+| System | Installation |
+| --- | --- |
+| macOS on Apple Silicon | Open the `.dmg`, drag **Book Reader** to **Applications**, then eject the disk image. Launch **Book Reader** from Applications. |
+| Windows x64 | Run the `x64-setup.exe` installer, follow the setup wizard, and launch **Book Reader** from Start. The app uses the Microsoft Edge WebView2 Runtime. |
+| Debian or Ubuntu | Open the `.deb` for your processor in the system package installer. Install the suggested dependencies, then launch **Book Reader** from the applications menu. |
+
+### Known limitations
+
+- The macOS test build is ad hoc signed and has not been notarized. The Windows installer is unsigned. Your operating system may block these builds.
+- The Windows package still needs an installation and reading test on Windows. The local Linux package targets ARM64.
+- Only DRM-free, reflowable EPUBs are supported. Fixed layouts, interactive content, and PDF files are outside this release.
+- The app does not keep a library of personal files. Select a book again to resume reading.
+
+## Run from source
+
+The project targets macOS, Windows, and Linux. The development build has been tested on macOS with Node.js 22.23, npm 10, and Rust 1.100. Install Node.js, npm, Rust with Cargo, and the [Tauri prerequisites for your operating system](https://v2.tauri.app/start/prerequisites/).
 
 From the repository root, run the following commands. The first build needs internet access to download dependencies.
 
@@ -23,6 +40,8 @@ From the repository root, run the following commands. The first build needs inte
 npm ci
 npm run tauri dev
 ```
+
+To create a standalone installer, follow the [packaging instructions](docs/02-release-checks.md#build-the-installers).
 
 ## Read a book
 

@@ -1,0 +1,50 @@
+name: Build desktop installers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            script: package:mac
+            installer: dmg/*.dmg
+          - runner: windows-latest
+            script: package:windows
+            installer: nsis/*.exe
+          - runner: ubuntu-24.04
+            script: package:linux
+            installer: deb/*.deb
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Select stable Rust
+        run: rustup default stable
+      - run: npm ci
+      - run: npm test
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - run: npm run ${{ matrix.script }}
+      - name: Save installer as a workflow artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: book-reader-${{ runner.os }}-${{ runner.arch }}
+          path: src-tauri/target/release/bundle/${{ matrix.installer }}
+          if-no-files-found: error

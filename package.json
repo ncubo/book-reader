@@ -8,7 +8,10 @@
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
     "test": "vitest run",
-    "test:reader": "playwright test"
+    "test:reader": "playwright test",
+    "package:mac": "tauri build --ci --bundles app,dmg -- --locked",
+    "package:windows": "tauri build --ci --bundles nsis -- --locked",
+    "package:linux": "tauri build --ci --bundles deb -- --locked"
   },
   "dependencies": {
     "@noble/hashes": "^2.4.0",

@@ -25,6 +25,52 @@ test.beforeEach(async ({ page }) => {
   await page.context().setOffline(true)
 })
 
+test("loads the EPUB cover stylesheet under the desktop content security policy", async ({ page }) => {
+  const config = JSON.parse(await readFile("src-tauri/tauri.conf.json", "utf8"))
+  await page.evaluate((policy: string) => {
+    const meta = document.createElement("meta")
+    meta.httpEquiv = "Content-Security-Policy"
+    meta.content = policy
+    document.head.append(meta)
+  }, config.app.security.csp)
+
+  const book = await customBook(async zip => {
+    const opf = await zip.file("book.opf")!.async("text")
+    zip.file("book.opf", opf.replace("</manifest>",
+      '<item id="style" href="cover.css" media-type="text/css"/></manifest>'))
+    zip.file("cover.css", `
+      .cover { font-size: 0; page-break-before: always; page-break-after: always; }
+      .hidden { display: none; }
+    `)
+    zip.file("c1.xhtml", `<html xmlns="http://www.w3.org/1999/xhtml">
+      <head><title>Cover</title><link rel="stylesheet" href="cover.css"/></head>
+      <body><h1 class="hidden" title="Cover"></h1>
+        <div class="cover">
+          <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 600 900">
+            <title>Cover art</title><rect width="600" height="900" fill="green"/>
+          </svg>
+        </div>
+      </body></html>`)
+  })
+  await choose(page, book)
+  await expect(page.frames()[1].locator("h1")).toHaveCSS("display", "none")
+  const cover = () => page.frames()[1].locator("svg")
+  for (const [width, height] of [[1080, 840], [540, 510]]) {
+    await page.setViewportSize({ width, height })
+    // The old layout also reads "Page 1 of 1". Let both resize observers repaginate.
+    await page.evaluate(() => new Promise<void>(resolve => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    }))
+    await expect(page.getByText("Page 1 of 1", { exact: true })).toBeVisible()
+    await expect(cover()).toBeInViewport({ ratio: 0.99 })
+  }
+  await page.keyboard.press("ArrowRight")
+  await expect(page.getByLabel("Chapter", { exact: true })).toHaveValue("1")
+  await page.keyboard.press("ArrowLeft")
+  await expect(page.getByText("Page 1 of 1", { exact: true })).toBeVisible()
+  await expect(cover()).toBeInViewport({ ratio: 0.99 })
+})
+
 test("opens an illustrated EPUB offline and crosses chapter boundaries", async ({ page }) => {
   await choose(page, sample)
   await expect(page.getByLabel("Reading engine")).toHaveCount(0)

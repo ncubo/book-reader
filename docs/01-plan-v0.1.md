@@ -34,7 +34,7 @@ Keep EPUB operations behind a small TypeScript interface for opening books, turn
 
 **Decision** · Use foliate-js 1.0.1 for Phase 2. Both engines passed the resize test. Foliate provided the same reading continuity without the XML dependency override needed by epub.js 0.3.93. Its renderer briefly ignores new input during page turns, so the adapter queues navigation until each turn finishes.
 
-The prototype includes two original EPUBs created for this repository. *The Quiet Coast* contains three chapters and a landscape illustration. *A Room for Maps* contains a single text-only chapter. The [README](../README.md#run-the-desktop-prototype) covers setup and controls.
+The prototype includes two original EPUBs created for this repository. *The Quiet Coast* contains three chapters and a landscape illustration. *A Room for Maps* contains a single text-only chapter. The [README](../README.md#run-from-source) covers setup and controls.
 
 We tested the bundled books offline in the Tauri window on macOS. The table shows the number of pages in the first chapter and the size of the illustration in CSS pixels. The window changed from 1080 × 840 to 640 × 700, leaving 1080 × 808 and 640 × 668 for the web view.
 
@@ -103,8 +103,12 @@ A macOS test opened two sample files as local books, changed the reading setting
 
 ## Phase 5 · Prepare the v0.1 release
 
-- [ ] Build installation packages for macOS, Windows, and Linux.
+- [x] Build installation packages for macOS, Windows, and Linux.
 - [ ] Repeat the previous acceptance tests offline on each platform and record any differences in pagination or navigation.
-- [ ] Update the [README](../README.md) with installation steps, controls, and known limitations.
+- [x] Update the [README](../README.md) with installation steps, controls, and known limitations.
 
 **Acceptance test** · A reader can install the app, open their own EPUB, adjust the reading settings, close the app, and resume reading without using a terminal.
+
+### Phase 5 results
+
+Local v0.1.0 test packages were built for macOS ARM64, Windows x64, and Debian Linux ARM64. The macOS and Linux packages launched successfully. The Windows installer was cross-compiled and still needs testing on Windows. The full offline acceptance pass remains open. See the [verification record and checklist](02-release-checks.md#local-verification-record).
