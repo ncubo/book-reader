@@ -103,6 +103,56 @@ test("keeps the open book and position on error, then accepts a different file",
   await expect(page.frames()[1].locator("h1")).toHaveText("The Paper City")
 })
 
+test("rejects a missing spine reference without replacing the current passage", async ({ page }) => {
+  const book = await customBook(async zip => {
+    const opf = await zip.file("book.opf")!.async("text")
+    zip.file("book.opf", opf.replace('<itemref idref="c2"/>', '<itemref idref="missing"/><itemref idref="c2"/>'))
+  })
+  await page.keyboard.press("ArrowRight")
+  await expect(page.getByText(/^Page 2 of/)).toBeVisible()
+  await choose(page, book)
+  await expect(page.getByRole("alert")).toContainText("missing")
+  await expect(page.getByLabel("Reading engine")).toBeVisible()
+  await expect(page.getByText(/^Page 2 of/)).toBeVisible()
+})
+
+test("keeps empty sections navigable in both directions and after reopening", async ({ page }) => {
+  const book = await customBook(async zip => {
+    const blank = '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Blank</title></head><body></body></html>'
+    zip.file("c1.xhtml", blank)
+    zip.file("c2.xhtml", blank)
+  })
+  const chapter = page.getByLabel("Chapter", { exact: true })
+  const next = page.getByLabel("Next page")
+  const previous = page.getByLabel("Previous page")
+  await choose(page, book)
+  await expect(page.getByText("Page 1 of 1", { exact: true })).toBeVisible()
+  await expect(previous).toBeDisabled()
+  await next.click()
+  await expect(chapter).toHaveValue("1")
+  await choose(page, book)
+  await expect(chapter).toHaveValue("1")
+  await previous.click()
+  await expect(chapter).toHaveValue("0")
+  await next.click()
+  await expect(chapter).toHaveValue("1")
+  await next.click()
+  await expect(chapter).toHaveValue("2")
+  await expect(page.frames()[1].locator("h1")).toHaveText("Low Water")
+})
+
+test("holding an arrow does not queue turns after key release", async ({ page }) => {
+  await choose(page, sample)
+  await page.keyboard.down("ArrowRight")
+  await expect(page.getByText(/^Page 2 of/)).toBeVisible()
+  await page.keyboard.down("ArrowRight")
+  await page.keyboard.down("ArrowRight")
+  await page.keyboard.up("ArrowRight")
+  await page.keyboard.press("ArrowLeft")
+  await expect(page.getByLabel("Previous page")).toBeDisabled()
+  await expect(page.getByText(/^Page 1 of/)).toBeVisible()
+})
+
 test("reads nested entries and fragment targets in a single section", async ({ page }) => {
   const book = await customBook(async zip => {
     const nav = await zip.file("nav.xhtml")!.async("text")

@@ -76,6 +76,7 @@ export function useReader(initialState: { preferences: Preferences; available: b
     if (event.key === "Tab") setFocused(false)
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
     event.preventDefault()
+    if (event.repeat) return
     navigate(reader => reader.turn(event.key === "ArrowRight" ? 1 : -1))
   }
 

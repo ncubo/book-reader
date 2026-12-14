@@ -70,10 +70,14 @@ export async function openFoliate(
       const { reason } = (event as CustomEvent<{ reason: string }>).detail
       const { section, cfi, tocItem } = view.lastLocation
       // Foliate reserves a blank column at each end for chapter transitions.
-      const total = renderer.pages - 2
-      if (renderer.page >= 1 && renderer.page <= total) {
+      const columns = renderer.pages - 2
+      // A section with no visible content still needs a page for navigation and resume.
+      const { page, total } = columns === 0
+        ? { page: 1, total: 1 }
+        : { page: renderer.page, total: columns }
+      if (page >= 1 && page <= total) {
         relocate({
-          chapter: section.current, page: renderer.page, total, cfi, href: tocItem?.href ?? undefined,
+          chapter: section.current, page, total, cfi, href: tocItem?.href ?? undefined,
         }, reason !== "anchor")
       }
     })

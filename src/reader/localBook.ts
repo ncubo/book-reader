@@ -17,6 +17,11 @@ export async function checkBook(book: Book) {
   if (book.rendition.layout === "pre-paginated") {
     throw new BookError("Fixed-layout EPUBs are not supported yet. Choose a reflowable EPUB.")
   }
+  // Foliate skips unresolved items in sections but uses the original spine for links and CFIs.
+  const { spine } = book.resources
+  if (spine.length !== book.sections.length || spine.some(item => !item.idref)) {
+    throw new BookError("This EPUB refers to a missing section in its reading order.")
+  }
   const types = new Map(book.resources.manifest.map(item => [item.href, item.mediaType]))
   if (book.sections.some(s => !["application/xhtml+xml", "text/html"].includes(types.get(s.id) ?? ""))) {
     throw new BookError("This EPUB contains sections that are not reflowable text.")

@@ -1,7 +1,10 @@
 declare module "foliate-js/view.js" {
   export interface Book {
     metadata: { title?: string | Record<string, string> }
-    resources: { manifest: { href: string; mediaType: string }[] }
+    resources: {
+      manifest: { href: string; mediaType: string }[]
+      spine: { idref: string | null }[]
+    }
     sections: { id: string; size: number; linear?: string }[]
     toc?: import("./contents").TocItem[]
     rendition: { layout?: string }
