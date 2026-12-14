@@ -1,0 +1,16 @@
+**
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!playwright.config.ts
+!src/
+!tests/
+!src-tauri/
+src-tauri/target
+src-tauri/gen
+*.epub
+**/*.epub
+!tests/fixtures/the-quiet-coast.epub
+!tests/fixtures/a-room-for-maps.epub

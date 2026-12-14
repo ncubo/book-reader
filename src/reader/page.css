@@ -1,0 +1,26 @@
+header { text-align: center; break-inside: avoid; }
+small {
+  font: 600 11px/1.6 system-ui, sans-serif;
+  text-transform: uppercase;
+  color: var(--detail);
+  letter-spacing: .23em;
+}
+small::before, small::after {
+  content: "";
+  display: inline-block;
+  width: 28px;
+  height: 1px;
+  background: #c6ac8b;
+  vertical-align: middle;
+  margin: 0 16px;
+}
+h1 { font-size: min(2.12em, 48px); font-weight: normal; margin: .18em 0 .54em; line-height: 1.2; }
+img { display: block; margin: 0 auto 1.25em; object-fit: contain; max-height: 32vh; }
+p { margin: 0 0 .7em; orphans: 2; widows: 2; }
+p:first-of-type::first-letter {
+  float: left;
+  color: var(--accent);
+  font-size: 3.4em;
+  line-height: .94;
+  margin-right: .09em;
+}
